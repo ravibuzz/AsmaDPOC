@@ -1,0 +1,584 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Simulado Avançado: Asma e DPOC</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .fade-in {
+            animation: fadeIn 0.3s ease-in-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .option-label {
+            transition: all 0.2s;
+        }
+    </style>
+</head>
+<body class="text-gray-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-blue-700 text-white shadow-md py-4">
+        <div class="container mx-auto px-4 flex justify-between items-center">
+            <h1 class="text-xl md:text-2xl font-bold flex items-center gap-2">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"></path></svg>
+                MedQuiz | Asma & DPOC
+            </h1>
+            <div id="score-display" class="hidden font-semibold bg-blue-800 px-3 py-1 rounded-full text-sm">
+                Acertos: <span id="current-score">0</span>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow container mx-auto px-4 py-8 max-w-3xl">
+        
+        <!-- Tela Inicial -->
+        <div id="start-screen" class="bg-white rounded-xl shadow-lg p-8 text-center fade-in">
+            <div class="w-20 h-20 bg-blue-100 text-blue-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg class="w-10 h-10" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path></svg>
+            </div>
+            <h2 class="text-3xl font-bold mb-4 text-gray-800">Simulado de Alto Nível</h2>
+            <p class="text-gray-600 mb-8 max-w-lg mx-auto">
+                20 questões complexas, elaboradas com foco em provas de Residência Médica, ENARE e ENAMED. Abrange fisiopatologia, diagnóstico, exames e tratamento de Asma e DPOC.
+            </p>
+            <button onclick="startQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition transform hover:scale-105">
+                Iniciar Simulado
+            </button>
+        </div>
+
+        <!-- Tela do Quiz -->
+        <div id="quiz-screen" class="hidden fade-in">
+            <!-- Barra de Progresso -->
+            <div class="mb-6">
+                <div class="flex justify-between text-sm text-gray-500 mb-2 font-medium">
+                    <span id="question-module" class="uppercase tracking-wider text-blue-600 font-bold">Módulo</span>
+                    <span id="question-progress">Questão 1 de 20</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-2.5">
+                    <div id="progress-bar" class="bg-blue-600 h-2.5 rounded-full transition-all duration-300" style="width: 5%"></div>
+                </div>
+            </div>
+
+            <!-- Container da Questão -->
+            <div class="bg-white rounded-xl shadow-md p-6 md:p-8 mb-6">
+                <h3 id="question-text" class="text-lg md:text-xl font-semibold text-gray-800 mb-6 leading-relaxed"></h3>
+                
+                <div id="options-container" class="space-y-3">
+                    <!-- Opções geradas via JS -->
+                </div>
+
+                <div class="mt-8">
+                    <button id="btn-verify" onclick="verifyAnswer()" disabled class="w-full bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 disabled:cursor-not-allowed text-white font-bold py-3 px-6 rounded-lg transition duration-200">
+                        Verificar Resposta
+                    </button>
+                </div>
+            </div>
+
+            <!-- Feedback / Gabarito -->
+            <div id="feedback-container" class="hidden bg-white rounded-xl shadow-md p-6 md:p-8 border-l-4 fade-in mb-8">
+                <div class="flex items-center gap-3 mb-4">
+                    <div id="feedback-icon"></div>
+                    <h4 id="feedback-title" class="text-xl font-bold"></h4>
+                </div>
+                <div class="prose max-w-none text-gray-700">
+                    <p id="feedback-explanation" class="leading-relaxed"></p>
+                </div>
+                <button id="btn-next" onclick="nextQuestion()" class="mt-6 bg-gray-800 hover:bg-gray-900 text-white font-bold py-3 px-6 rounded-lg transition duration-200 w-full md:w-auto md:float-right">
+                    Próxima Questão
+                </button>
+                <div class="clear-both"></div>
+            </div>
+        </div>
+
+        <!-- Tela de Resultados -->
+        <div id="result-screen" class="hidden bg-white rounded-xl shadow-lg p-8 text-center fade-in">
+            <div class="w-24 h-24 bg-green-100 text-green-600 rounded-full flex items-center justify-center mx-auto mb-6">
+                <svg class="w-12 h-12" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4M7.835 4.697a3.42 3.42 0 001.946-.806 3.42 3.42 0 014.438 0 3.42 3.42 0 001.946.806 3.42 3.42 0 013.138 3.138 3.42 3.42 0 00.806 1.946 3.42 3.42 0 010 4.438 3.42 3.42 0 00-.806 1.946 3.42 3.42 0 01-3.138 3.138 3.42 3.42 0 00-1.946.806 3.42 3.42 0 01-4.438 0 3.42 3.42 0 00-1.946-.806 3.42 3.42 0 01-3.138-3.138 3.42 3.42 0 00-.806-1.946 3.42 3.42 0 010-4.438 3.42 3.42 0 00.806-1.946 3.42 3.42 0 013.138-3.138z"></path></svg>
+            </div>
+            <h2 class="text-3xl font-bold mb-2 text-gray-800">Simulado Concluído!</h2>
+            <p class="text-gray-600 mb-6">Aqui está o seu desempenho:</p>
+            
+            <div class="bg-gray-50 rounded-lg p-6 mb-8 inline-block text-center border">
+                <div class="text-5xl font-black text-blue-600 mb-2" id="final-score">15/20</div>
+                <div class="text-lg font-medium text-gray-500" id="final-percentage">75% de Acerto</div>
+            </div>
+
+            <p id="performance-message" class="text-lg font-medium text-gray-700 mb-8 max-w-md mx-auto"></p>
+
+            <button onclick="restartQuiz()" class="bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-8 rounded-lg shadow-md transition transform hover:scale-105">
+                Refazer Simulado
+            </button>
+        </div>
+
+    </main>
+
+    <script>
+        // Banco de Questões
+        const questions = [
+            // MÓDULO ASMA
+            {
+                module: "Asma",
+                text: "Uma paciente de 45 anos acompanha no ambulatório de pneumologia devido a um quadro respiratório grave. Ela apresenta exacerbações frequentes e faz uso otimizado de corticoide inalatório em dose alta associado a um broncodilatador de longa ação (LABA). A paciente possui histórico de rinossinusite crônica com pólipos nasais. Exames laboratoriais revelam eosinofilia periférica marcada e FeNO elevado. O teste cutâneo para aeroalérgenos é negativo e a dosagem de IgE total está dentro dos limites da normalidade. Considerando o endótipo inflamatório e o alvo terapêutico, qual é a conduta biológica mais adequada para o controle da doença desta paciente?",
+                options: [
+                    "A) Início de anticorpo monoclonal anti-IgE (Omalizumabe).",
+                    "B) Bloqueio do eixo eosinofílico com anti-IL-5 ou anti-IL-5R (Mepolizumabe, Benralizumabe).",
+                    "C) Terapia de manutenção com broncodilatador de curta ação isolado.",
+                    "D) Prescrição de inibidor de leucotrienos como monoterapia controladora.",
+                    "E) Início de macrolídeo em dose baixa para imunomodulação contínua."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong> A paciente apresenta asma eosinofílica tardia, frequentemente associada a pólipos nasais. A assinatura biológica inclui eosinofilia e FeNO alto com IgE normal e ausência de atopia. Casos graves com esse perfil se beneficiam de biológicos que bloqueiam o eixo eosinofílico, como os anti-IL-5 e anti-IL-5R.<br><br><em>A) Incorreta</em>, pois o Omalizumabe é indicado para o fenótipo alérgico com sensibilização comprovada e IgE elevada.<br><em>C, D e E Incorretas</em>, pois não são o padrão-ouro de tratamento para asma grave eosinofílica refratária."
+            },
+            {
+                module: "Asma",
+                text: "Um adolescente de 16 anos dá entrada no pronto-socorro às 03h00 da manhã relatando dispneia intensa, tosse seca e sensação de aperto torácico. Os pais relatam que o jovem frequentemente acorda de madrugada com os mesmos sintomas. A fisiopatologia da exacerbação noturna nessa doença envolve múltiplos fatores cronobiológicos. Qual das alternativas abaixo descreve corretamente o mecanismo fisiopatológico responsável pela piora dos sintomas no período noturno?",
+                options: [
+                    "A) Aumento dos níveis de cortisol sérico acompanhado de hipertonia adrenérgica broncodilatadora.",
+                    "B) Elevação da temperatura corporal e aquecimento da mucosa respiratória, gerando vasodilatação brônquica.",
+                    "C) Aumento da capacidade residual funcional em cerca de 40%, dificultando a expiração.",
+                    "D) Queda do cortisol, aumento do tônus vagal e redução de aproximadamente 40% da capacidade residual funcional.",
+                    "E) Liberação predominante de histamina na fase tardia da inflamação, superando os efeitos dos leucotrienos."
+                ],
+                correct: 3,
+                explanation: "<strong>Alternativa D está correta.</strong> Durante o sono, há queda natural do cortisol, reduzindo o efeito anti-inflamatório e a ação adrenérgica. Ocorre também o aumento do tônus vagal, que estimula a broncoconstrição. Mecanicamente, o sono reduz em cerca de 40% a capacidade residual funcional (CRF) na asma, aumentando a resistência das vias aéreas.<br><br><em>A) Incorreta</em>, ocorre o oposto (queda do cortisol).<br><em>B) Incorreta</em>, ocorre redução da temperatura corporal.<br><em>C) Incorreta</em>, a CRF reduz, não aumenta.<br><em>E) Incorreta</em>, os leucotrienos predominam na fase tardia."
+            },
+            {
+                module: "Asma",
+                text: "Um paciente de 25 anos realiza espirometria para investigação de tosse crônica e sibilos esporádicos. O exame basal demonstra uma relação VEF1/CVF < 0,70. Após a administração de 400 mcg de salbutamol, aguarda-se 15 minutos e repete-se a manobra. Para confirmar o diagnóstico funcional de asma através da prova broncodilatadora, qual deve ser a variação espirométrica observada?",
+                options: [
+                    "A) Aumento da capacidade vital forçada (CVF) em pelo menos 10% e 200 mL.",
+                    "B) Aumento do Volume Expiratório Forçado no primeiro segundo (VEF1) em ≥ 12% e ≥ 200 mL.",
+                    "C) Redução do VEF1 em relação ao basal, caracterizando hiperresponsividade.",
+                    "D) Aumento do VEF1 em ≥ 10% do valor previsto associado à normalização da relação VEF1/CVF.",
+                    "E) Manutenção de obstrução fixa sem variação de volume, confirmando o remodelamento das vias aéreas."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong> O critério clássico estabelecido nas diretrizes para demonstração de variabilidade do fluxo aéreo (resposta broncodilatadora significativa) em adultos é o aumento do VEF1 em ≥ 12% e o aumento absoluto de ≥ 200 mL após o uso de broncodilatador de curta ação.<br><br><em>A) Incorreta</em>, a métrica principal é o VEF1 e o valor é 12%.<br><em>C) Incorreta</em>, espera-se aumento (reversibilidade).<br><em>E) Incorreta</em>, obstrução fixa sugere DPOC."
+            },
+            {
+                module: "Asma",
+                text: "Um paciente adulto recém-diagnosticado com asma moderada inicia acompanhamento ambulatorial. Considerando a Trilha 1 (Preferencial) das diretrizes atuais (GINA) de manejo da doença, qual é a estratégia farmacológica recomendada para o tratamento desse paciente?",
+                options: [
+                    "A) Uso de beta-2 agonista de curta duração (SABA) isolado de horário.",
+                    "B) Uso de corticoide sistêmico contínuo para evitar exacerbações.",
+                    "C) Uso de corticoide inalatório (CI) associado ao formoterol como medicação de manutenção e de alívio.",
+                    "D) Uso de brometo de tiotrópio associado a um inibidor de leucotrienos.",
+                    "E) Uso regular de SABA associado ao formoterol em dispositivo único."
+                ],
+                correct: 2,
+                explanation: "<strong>Alternativa C está correta.</strong> A Trilha 1 preferencial do GINA utiliza o corticoide inalatório (CI) associado ao formoterol como medicação de alívio e manutenção (terapia MART). O formoterol é um LABA de início rápido que permite a entrega concomitante do corticoide nos momentos de sintomas.<br><br><em>A) Incorreta</em>, SABA isolado não é mais recomendado como base de tratamento da asma devido ao risco de exacerbações."
+            },
+            {
+                module: "Asma",
+                text: "Um paciente de 30 anos dá entrada na sala de emergência apresentando crise de asma moderada a grave. Ao exame, apresenta uso de musculatura acessória, frequência respiratória de 28 irpm e SpO2 de 89% em ar ambiente. Além da administração de oxigênio suplementar para atingir o alvo de 93-95% e beta-2 agonista de curta duração com brometo de ipratrópio, qual conduta deve ser instituída na primeira hora para reduzir recaídas e acelerar a recuperação?",
+                options: [
+                    "A) Administração precoce de corticoide sistêmico.",
+                    "B) Administração de macrolídeo venoso.",
+                    "C) Prescrição imediata de anticorpo monoclonal anti-TSLP.",
+                    "D) Nebulização contínua com soro fisiológico hipertônico.",
+                    "E) Elevação da oferta de oxigênio para buscar saturação de 100%."
+                ],
+                correct: 0,
+                explanation: "<strong>Alternativa A está correta.</strong> Na emergência de asma moderada a grave, o manejo inclui oxigenoterapia, broncodilatadores inalatórios e a introdução de corticoide sistêmico (oral ou IV) preferencialmente na primeira hora, pois reduz significativamente o risco de recaídas e acelera a recuperação pulmonar.<br><br><em>E) Incorreta</em>, a meta de oxigenação é 93-95%, valores de 100% não trazem benefícios extras e podem alterar a ventilação."
+            },
+            {
+                module: "Asma",
+                text: "Uma paciente de 52 anos, tabagista ativa e sem histórico prévio de alergias, é encaminhada ao pneumologista por asma de difícil controle. Relata tosse diária e dispneia, com exacerbações frequentes. O uso de altas doses de corticoide inalatório não tem surtido efeito (baixa resposta). O exame de escarro induzido revela ausência de eosinofilia e presença de 65% de neutrófilos. A IgE total é normal. Sobre o endótipo inflamatório e a fisiopatologia do quadro dessa paciente, assinale a alternativa correta:",
+                options: [
+                    "A) Trata-se de asma paucigranulocítica, caracterizada por disfunção do músculo liso brônquico sem inflamação celular evidente.",
+                    "B) O quadro é mediado pela via inata, com ativação de alarminas (TSLP, IL-33) que estimulam células linfoides inatas do tipo 2 (ILC2).",
+                    "C) Trata-se de asma neutrofílica, frequentemente associada à via Th17/IL-17, estresse oxidativo e pior resposta aos corticosteroides.",
+                    "D) A paciente apresenta o fenótipo eosinofílico tardio, com indicação formal de terapia biológica anti-IL-5.",
+                    "E) A fisiopatologia central envolve linfócitos Th2 ativados por poluentes, culminando na produção maciça de histamina."
+                ],
+                correct: 2,
+                explanation: "<strong>Alternativa C está correta.</strong> A paciente apresenta características clássicas da asma neutrofílica (T2-low): início mais tardio, sexo feminino, não atópica, associada a tabagismo/poluição, com neutrofilia no escarro (>40-70%) e baixa resposta aos corticoides (resistência a esteroide). A fisiopatologia envolve a via Th17/IL-17 e estresse oxidativo.<br><br><em>A) Incorreta</em>, o escarro mostrou 65% de neutrófilos.<br><em>D e E Incorretas</em>, representam fisiopatologias do perfil eosinofílico/Th2."
+            },
+            {
+                module: "Asma",
+                text: "Um paciente asmático em acompanhamento regular questiona o médico sobre o motivo pelo qual ele utiliza o montelucaste (um inibidor de leucotrienos) contínuo para o controle da sua doença, mas os anti-histamínicos comuns (como a loratadina) que ele toma para a rinite não parecem ajudar na falta de ar. A explicação correta baseada na fisiopatologia dos mediadores da asma é:",
+                options: [
+                    "A) A histamina é liberada apenas na fase tardia da reação alérgica, tendo impacto mínimo na broncoconstrição inicial.",
+                    "B) Os leucotrienos (LTC4, LTD4 e LTE4) produzem broncoconstrição intensa e prolongada, aumento de muco e recrutamento celular, fundamentais na persistência da inflamação asmática.",
+                    "C) Os anti-histamínicos não penetram na mucosa do trato respiratório inferior, agindo exclusivamente nas vias aéreas superiores.",
+                    "D) A histamina causa relaxamento da musculatura lisa brônquica, enquanto os leucotrienos são responsáveis pela contração.",
+                    "E) Os leucotrienos derivam da degradação da histamina pelos macrófagos alveolares."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong> Os leucotrienos têm ação muito prolongada e intensa nas vias aéreas. Eles promovem broncoconstrição duradoura, recrutamento celular e muito muco, mantendo a inflamação asmática. A histamina age na fase imediata, causando broncoconstrição rápida e sintomas alérgicos agudos (espirros, coriza), mas com menor impacto na cronicidade da asma inferior, por isso os anti-histamínicos ajudam pouco no broncoespasmo crônico."
+            },
+            {
+                module: "Asma",
+                text: "Uma paciente de 18 anos recebe prescrição de um inalador de pó seco (DPI - Dry Powder Inhaler) contendo corticoide e LABA. Durante a consulta para revisão da técnica, a profissional observa a paciente executando os seguintes passos: (1) Prepara a dose; (2) Agita o dispositivo vigorosamente; (3) Expira profundamente dentro do bocal do aparelho; (4) Sela os lábios no bocal e faz uma inspiração rápida e forte; (5) Segura a respiração por 10 segundos. Quais passos executados pela paciente estão <strong>incorretos</strong> para este tipo de dispositivo?",
+                options: [
+                    "A) Apenas o passo 2.",
+                    "B) Os passos 2 e 3.",
+                    "C) Os passos 4 e 5.",
+                    "D) Apenas o passo 3.",
+                    "E) Os passos 1 e 4."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong> Nos inaladores de pó seco (DPI), <strong>não se deve agitar o dispositivo</strong> (passo 2) - isso é feito nos inaladores dosimetrados (spray MDI). Além disso, a paciente <strong>nunca deve expirar dentro do bocal</strong> (passo 3), pois a umidade da respiração empedra o pó, estragando o medicamento; ela deve expirar fora do aparelho. A inspiração forte (passo 4) e a apneia de 10s (passo 5) estão corretas para DPI."
+            },
+            {
+                module: "Asma",
+                text: "Uma gestante de 28 anos, primigesta (12 semanas), com diagnóstico prévio de asma moderada, comparece à consulta preocupada. Ela deseja suspender o uso do seu corticoide inalatório (Budesonida) por medo de causar malformações fetais. Como o médico deve orientar o manejo da asma nesta paciente?",
+                options: [
+                    "A) Suspender o corticoide inalatório e substituí-lo por corticoide sistêmico em dias alternados.",
+                    "B) A asma sempre piora na gestação; as doses inalatórias devem ser dobradas preventivamente.",
+                    "C) Cerca de 1/3 das gestantes piora, 1/3 melhora e 1/3 se mantém inalterada; o corticoide inalatório é seguro e deve ser mantido, evitando-se corticoides sistêmicos.",
+                    "D) Suspender todas as medicações no primeiro trimestre, tolerando apenas broncodilatadores de resgate.",
+                    "E) O uso de inibidores de leucotrienos deve substituir o corticoide inalatório, pois estes reduzem o fluxo placentário."
+                ],
+                correct: 2,
+                explanation: "<strong>Alternativa C está correta.</strong> Na gestação, a asma segue a 'regra dos terços': um terço das pacientes piora, um terço melhora e um terço fica estável. Os corticoides inalatórios (como a budesonida) são extremamente seguros na gestação e são a base para evitar crises (que, estas sim, causariam hipóxia fetal grave). Deve-se evitar o uso crônico de corticoides sistêmicos (orais) pelo risco de malformações, fenda palatina e parto prematuro."
+            },
+            {
+                module: "Asma",
+                text: "A mãe de uma criança com asma alérgica relata que o principal gatilho do filho são ácaros. Ela tem adotado as seguintes medidas: (1) lavar roupas de cama semanalmente com água fria; (2) colocar colchão e travesseiros diretamente ao sol todos os dias; (3) manter a umidade do quarto sempre acima de 70% com umidificador. Com base nas evidências de profilaxia ambiental, qual a análise correta?",
+                options: [
+                    "A) Todas as atitudes estão corretas e recomendadas.",
+                    "B) Apenas o uso do umidificador está incorreto.",
+                    "C) As medidas estão inadequadas: colocar itens no sol piora a proliferação, as roupas devem ser lavadas com água quente e a umidade deve ficar abaixo de 50%.",
+                    "D) A exposição ao sol é a medida mais eficaz, mas as roupas não precisam de lavagem frequente.",
+                    "E) Os ácaros não sobrevivem acima de 70% de umidade; portanto, o umidificador é essencial."
+                ],
+                correct: 2,
+                explanation: "<strong>Alternativa C está correta.</strong> As medidas relatadas estão todas erradas e tendem a piorar a asma: (1) a água deve ser quente (≥ 55-60°C) para matar ácaros; (2) colocar colchão ao sol aquece o interior e cria ambiente perfeito de incubação, aumentando a proliferação interna; (3) ácaros amam umidade alta, o ideal é manter o quarto ventilado e umidade abaixo de 50%."
+            },
+
+            // MÓDULO DPOC
+            {
+                module: "DPOC",
+                text: "Um paciente de 68 anos, ex-tabagista (50 anos-maço), queixa-se de dispneia progressiva (para para respirar ao caminhar no plano) e tosse produtiva. Relata 2 exacerbações nos últimos 12 meses (tratadas com ATB oral, sem hospitalização). O questionário CAT pontuou 18. A espirometria revela VEF1/CVF pós-BD de 0,60 e VEF1 de 42% do previsto. Qual é a classificação correta da gravidade e do grupo de tratamento (GOLD)?",
+                options: [
+                    "A) GOLD 2, Grupo B.",
+                    "B) GOLD 3, Grupo E.",
+                    "C) GOLD 3, Grupo B.",
+                    "D) GOLD 4, Grupo E.",
+                    "E) GOLD 2, Grupo A."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong><br>1) <strong>Gravidade (Grau GOLD):</strong> VEF1 é 42%. A classificação é GOLD 1 (≥80%), GOLD 2 (50-79%), GOLD 3 (30-49%) e GOLD 4 (<30%). Portanto, GOLD 3.<br>2) <strong>Grupo ABE:</strong> O paciente teve 2 exacerbações no último ano. Ter ≥ 2 exacerbações (ou 1 com internação) o classifica automaticamente como <strong>Grupo E (Exacerbadores)</strong>, independentemente da escala CAT ou mMRC."
+            },
+            {
+                module: "DPOC",
+                text: "Paciente de 72 anos, portador de DPOC grave, entra na emergência por exacerbação infecciosa, dispneico e agitado. Administra-se oxigênio sob máscara com reservatório a 15 L/min. Após 30 minutos, ele evolui com letargia, rebaixamento do nível de consciência e respiração superficial. Qual mecanismo fisiopatológico justifica primordialmente a piora neurológica?",
+                options: [
+                    "A) Toxicidade direta do oxigênio causando fibrose pulmonar aguda.",
+                    "B) Redução do drive respiratório mediado pela hipoxemia e retenção tóxica de dióxido de carbono (CO2), gerando acidose respiratória.",
+                    "C) Vasoespasmo coronariano induzido pela hiperóxia aguda.",
+                    "D) Alcalose metabólica secundária à correção rápida da saturação capilar.",
+                    "E) Fadiga diafragmática gerada pela hiperinsuflação pulmonar isolada."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong> Pacientes com DPOC grave costumam reter CO2 cronicamente, adaptando os quimiorreceptores centrais. Eles passam a depender da hipoxemia leve como principal estímulo (drive) respiratório. Oferecer altas doses de O2 tira esse estímulo, causando hipoventilação letal. Além disso, o oxigênio altera a relação V/Q (vasodilatação em áreas mortas) e o Efeito Haldane desloca CO2 das hemácias, agravando a hipercapnia e gerando narcose por CO2 (acidose respiratória grave)."
+            },
+            {
+                module: "DPOC",
+                text: "Homem de 35 anos, sem histórico de tabagismo ou exposição a fumaça de lenha, apresenta dispneia progressiva aos esforços. A tomografia de tórax evidencia áreas de baixa atenuação compatíveis com enfisema de padrão panlobular, predominando nas bases pulmonares. A fisiopatologia que explica o desenvolvimento precoce do enfisema neste paciente é baseada em:",
+                options: [
+                    "A) Produção excessiva de muco e hipertrofia caliciforme induzida por fungos.",
+                    "B) Hiperreatividade brônquica com infiltração de eosinófilos.",
+                    "C) Desequilíbrio a favor das antiproteases devido a uma mutação somática.",
+                    "D) Deficiência de alfa-1 antitripsina, permitindo a ação excessiva da elastase sobre a estrutura alveolar.",
+                    "E) Secreção de citocinas citotóxicas predominantemente por linfócitos B."
+                ],
+                correct: 3,
+                explanation: "<strong>Alternativa D está correta.</strong> Enfisema em paciente jovem, não tabagista, com padrão panlobular e predileção pelas bases pulmonares é a apresentação clássica da deficiência genética de alfa-1 antitripsina. Esta proteína é o inibidor natural da elastase neutrofílica. Na sua ausência, ocorre um desequilíbrio (excesso de proteases) que destrói o tecido alveolar prematuramente."
+            },
+            {
+                module: "DPOC",
+                text: "Um paciente com DPOC avançada (Grupo E) mantém uso regular e técnica adequada de terapia inalatória tripla (LABA + LAMA + CI). Apesar disso, apresenta exacerbações infecciosas frequentes. Avalia-se a introdução de uma terapia adjuvante com papel imunomodulador crônico, focada em inibir a formação de biofilme bacteriano e reduzir neutrófilos. Qual medicação descreve esse perfil?",
+                options: [
+                    "A) Prednisona em alta dose diária contínua.",
+                    "B) Brometo de Ipratrópio.",
+                    "C) Azitromicina em baixa dose.",
+                    "D) Omalizumabe.",
+                    "E) Montelucaste."
+                ],
+                correct: 2,
+                explanation: "<strong>Alternativa C está correta.</strong> A azitromicina tem um potente papel imunomodulador quando usada de forma contínua e em baixa dose na DPOC grave com exacerbações frequentes. Ela inibe citocinas (IL-8), reduz o recrutamento de neutrófilos, diminui enzimas proteolíticas e desestabiliza o biofilme bacteriano, diminuindo o número de internações."
+            },
+            {
+                module: "DPOC",
+                text: "Um paciente de 60 anos, com fenótipo predominantemente enfisematoso ('pink puffer'), apresenta dispneia intensa em repouso e tórax em tonel. Súbitamente, evolui com dor torácica aguda unilateral e piora drástica da dispneia. Na emergência, a ausculta pulmonar revela abolição do murmúrio vesicular no hemitórax afetado. O quadro agudo descrito ocorre devido a:",
+                options: [
+                    "A) Formação de rolha de secreção espessa obliterando o brônquio principal.",
+                    "B) Ruptura espontânea de bolhas ou bullae enfisematosas, permitindo o escape de ar para o espaço pleural.",
+                    "C) Infarto pulmonar agudo secundário a cor pulmonale descompensado.",
+                    "D) Broncoespasmo grave e irreversível das pequenas vias aéreas.",
+                    "E) Falência muscular respiratória por esgotamento do diafragma."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong> O quadro descrito de dor torácica súbita, dispneia aguda severa e ausência de som pulmonar (murmúrio vesicular) unilateral em um paciente enfisematoso é altamente sugestivo de pneumotórax espontâneo secundário à ruptura de bolhas (bullae) apicais subpleurais, complicação mecânica muito comum e perigosa nestes pacientes."
+            },
+            {
+                module: "DPOC",
+                text: "Durante uma aula prática de patologia, o professor utiliza a biópsia brônquica de um paciente ex-tabagista de minas de carvão para demonstrar o fenótipo de bronquite crônica. Qual achado histopatológico clássico explica a hipersecreção crônica e a obstrução por muco?",
+                options: [
+                    "A) Destruição dos septos alveolares com formação de bolhas parasseptais.",
+                    "B) Infiltração maciça de eosinófilos e espessamento da membrana basal por colágeno.",
+                    "C) Hipertrofia e hiperplasia das glândulas submucosas secretoras associadas ao aumento de células caliciformes.",
+                    "D) Depósito de fibrina no espaço alveolar caracterizando dano alveolar difuso.",
+                    "E) Ruptura das ligações alveolares com perda do recolhimento elástico."
+                ],
+                correct: 2,
+                explanation: "<strong>Alternativa C está correta.</strong> O marco histopatológico da bronquite crônica é a inflamação das vias aéreas que leva à hipertrofia/hiperplasia maciça das glândulas mucosas submucosas e aumento das células caliciformes no epitélio, produzindo muco excessivo, o que reduz a luz brônquica. As opções A e E referem-se ao enfisema."
+            },
+            {
+                module: "DPOC",
+                text: "Um paciente com DPOC realiza exames de imagem. A radiografia de tórax evidencia pulmões hipertransparentes, retificação diafragmática e 'coração em gota'. A Tomografia Computadorizada mostra áreas de baixa atenuação nos lobos superiores sem paredes bem definidas. Qual é o padrão fisiopatológico de enfisema e sua principal etiologia associada?",
+                options: [
+                    "A) Enfisema panlobular; associado ao tabagismo pesado.",
+                    "B) Enfisema centrolobular; associado principalmente ao tabagismo.",
+                    "C) Enfisema parasseptal; associado à deficiência de alfa-1 antitripsina.",
+                    "D) Enfisema panlobular; associado à deficiência de alfa-1 antitripsina.",
+                    "E) Enfisema intersticial; associado à fibrose pulmonar idiopática."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong> O enfisema centrolobular (ou centroacinar) destrói as porções centrais dos ácinos respiratórios, poupando os alvéolos distais, e ocorre tipicamente nos lobos superiores, sendo a forma clássica ligada ao tabagismo. O enfisema panlobular afeta o ácino inteiro, predomina nas bases e associa-se mais à deficiência de alfa-1 antitripsina."
+            },
+            {
+                module: "DPOC",
+                text: "Durante avaliação de um paciente sintomático respiratório, a espirometria revela VEF1 de 3.200 mL (85% do previsto) e CVF de 5.000 mL. A relação VEF1/CVF pós-broncodilatador é de 0,64. Com base nos critérios espirométricos estritos (GOLD), como o médico deve interpretar esse exame?",
+                options: [
+                    "A) O paciente não tem DPOC, pois o VEF1 é maior que 80% do previsto.",
+                    "B) O paciente tem asma leve, pois a relação é menor que 0,70 e o volume está normal.",
+                    "C) O paciente possui diagnóstico de DPOC confirmada pela relação VEF1/CVF < 0,70, classificado como GOLD 1 (Leve).",
+                    "D) O paciente possui diagnóstico de DPOC grave (GOLD 3), pois a relação é menor que 0,70.",
+                    "E) O exame sugere distúrbio restritivo grave sem obstrução."
+                ],
+                correct: 2,
+                explanation: "<strong>Alternativa C está correta.</strong> O diagnóstico absoluto e obrigatório de DPOC é a relação VEF1/CVF fixa menor que 0,70 após broncodilatador. Uma vez diagnosticado, o grau GOLD baseia-se no valor do VEF1 percentual isolado. Como o VEF1 é 85% do previsto (≥ 80%), o paciente classifica-se em obstrução Leve (GOLD 1)."
+            },
+            {
+                module: "DPOC",
+                text: "Homem de 70 anos com DPOC chega ao hospital com exacerbação (E-DPOC). Relata aumento substancial da falta de ar, maior volume de escarro e percebeu que a cor passou de clara (mucoide) para amarelo-esverdeada nos últimos dois dias. Qual o fator desencadeante provável e a intervenção medicamentosa específica para os sintomas dessa piora?",
+                options: [
+                    "A) Oclusão vascular pulmonar (TEP); indicação de anticoagulação.",
+                    "B) Exposição aguda a ar frio; indicação de corticoide e antileucotrienos.",
+                    "C) Infecção bacteriana; indicação de antibióticos (ex: amoxicilina + clavulanato).",
+                    "D) Disfunção cardíaca com edema agudo; diuréticos de alça.",
+                    "E) Hiperatividade vagal noturna; apenas LAMA."
+                ],
+                correct: 2,
+                explanation: "<strong>Alternativa C está correta.</strong> Os critérios de Anthonisen para uso de antibióticos na exacerbação da DPOC são a piora de três sintomas cardeais: aumento da dispneia, aumento do volume do escarro e, principalmente, aumento da purulência do escarro (amarelo/esverdeado), o que denota sobreinfecção bacteriana requerendo antibióticoterapia."
+            },
+            {
+                module: "DPOC",
+                text: "A inflamação crônica na DPOC envolve interação celular iniciada pelo cigarro. Quando a fumaça atinge o epitélio alveolar, as células de defesa residentes são ativadas. Descreva corretamente a cascata inicial e a principal quimiocina envolvida no recrutamento da célula que causará o dano estrutural:",
+                options: [
+                    "A) Ativação de linfócitos B → liberação de IgE → degranulação de mastócitos.",
+                    "B) Ativação de macrófagos alveolares → liberação de IL-8 → recrutamento e ativação de neutrófilos produtores de elastase.",
+                    "C) Ativação de células dendríticas → liberação de IL-5 → recrutamento de eosinófilos.",
+                    "D) Inibição direta de neutrófilos → liberação de histamina → apoptose.",
+                    "E) Ativação de linfócitos Th2 → liberação de IL-13 → hiperplasia muscular lisa."
+                ],
+                correct: 1,
+                explanation: "<strong>Alternativa B está correta.</strong> A fumaça tóxica do cigarro ativa inicialmente macrófagos alveolares e células epiteliais. Eles secretam citocinas, destacando-se a IL-8 (potente fator quimiotáxico). A IL-8 atrai uma avalanche de neutrófilos, que liberam elastase neutrofílica e outras metaloproteinases, superando as antiproteases e destruindo a arquitetura alveolar. As demais opções descrevem vias alérgicas da asma."
+            }
+        ];
+
+        // Variáveis de Estado
+        let currentIndex = 0;
+        let score = 0;
+        let hasAnswered = false;
+
+        // Elementos DOM
+        const startScreen = document.getElementById('start-screen');
+        const quizScreen = document.getElementById('quiz-screen');
+        const resultScreen = document.getElementById('result-screen');
+        
+        const questionText = document.getElementById('question-text');
+        const optionsContainer = document.getElementById('options-container');
+        const btnVerify = document.getElementById('btn-verify');
+        const btnNext = document.getElementById('btn-next');
+        const progressBar = document.getElementById('progress-bar');
+        const questionProgress = document.getElementById('question-progress');
+        const questionModule = document.getElementById('question-module');
+        
+        const feedbackContainer = document.getElementById('feedback-container');
+        const feedbackIcon = document.getElementById('feedback-icon');
+        const feedbackTitle = document.getElementById('feedback-title');
+        const feedbackExplanation = document.getElementById('feedback-explanation');
+        
+        const scoreDisplay = document.getElementById('score-display');
+        const currentScoreElement = document.getElementById('current-score');
+
+        // Ícones SVG
+        const iconCheck = `<svg class="w-8 h-8 text-green-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+        const iconCross = `<svg class="w-8 h-8 text-red-500" fill="none" stroke="currentColor" viewBox="0 0 24 24" xmlns="http://www.w3.org/2000/svg"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>`;
+
+        function startQuiz() {
+            startScreen.classList.add('hidden');
+            quizScreen.classList.remove('hidden');
+            scoreDisplay.classList.remove('hidden');
+            renderQuestion();
+        }
+
+        function renderQuestion() {
+            hasAnswered = false;
+            feedbackContainer.classList.add('hidden');
+            btnVerify.disabled = true;
+            btnVerify.classList.remove('hidden');
+            
+            const q = questions[currentIndex];
+            
+            // Updates de Cabeçalho
+            questionText.innerHTML = `${currentIndex + 1}. ${q.text}`;
+            questionProgress.innerText = `Questão ${currentIndex + 1} de ${questions.length}`;
+            questionModule.innerText = `Módulo: ${q.module}`;
+            progressBar.style.width = `${((currentIndex) / questions.length) * 100}%`;
+            
+            // Renderizar Opções
+            optionsContainer.innerHTML = '';
+            q.options.forEach((opt, index) => {
+                const optDiv = document.createElement('div');
+                optDiv.className = `option-label relative block rounded-lg border border-gray-300 bg-white shadow-sm px-6 py-4 cursor-pointer hover:bg-blue-50 hover:border-blue-300`;
+                optDiv.id = `option-${index}`;
+                optDiv.onclick = () => selectOption(index);
+                
+                optDiv.innerHTML = `
+                    <div class="flex items-center">
+                        <input type="radio" name="answer" id="radio-${index}" class="h-5 w-5 text-blue-600 focus:ring-blue-500 border-gray-300 cursor-pointer">
+                        <label for="radio-${index}" class="ml-3 block text-gray-700 cursor-pointer w-full text-base font-medium">
+                            ${opt}
+                        </label>
+                    </div>
+                `;
+                optionsContainer.appendChild(optDiv);
+            });
+        }
+
+        function selectOption(index) {
+            if (hasAnswered) return;
+            
+            // Reset styles
+            document.querySelectorAll('.option-label').forEach(el => {
+                el.classList.remove('bg-blue-50', 'border-blue-500', 'ring-1', 'ring-blue-500');
+            });
+            
+            // Check radio manually
+            document.getElementById(`radio-${index}`).checked = true;
+            
+            // Apply selected styling
+            const selectedDiv = document.getElementById(`option-${index}`);
+            selectedDiv.classList.add('bg-blue-50', 'border-blue-500', 'ring-1', 'ring-blue-500');
+            
+            btnVerify.disabled = false;
+        }
+
+        function verifyAnswer() {
+            if (hasAnswered) return;
+            
+            const selectedRadio = document.querySelector('input[name="answer"]:checked');
+            if (!selectedRadio) return;
+            
+            hasAnswered = true;
+            btnVerify.classList.add('hidden');
+            
+            const selectedIndex = parseInt(selectedRadio.id.split('-')[1]);
+            const q = questions[currentIndex];
+            const isCorrect = (selectedIndex === q.correct);
+
+            // Analisar opções visualmente
+            document.querySelectorAll('.option-label').forEach((el, index) => {
+                el.classList.remove('hover:bg-blue-50', 'hover:border-blue-300', 'cursor-pointer');
+                el.onclick = null; // desabilitar cliques
+                
+                const radio = document.getElementById(`radio-${index}`);
+                radio.disabled = true;
+
+                if (index === q.correct) {
+                    el.classList.add('bg-green-50', 'border-green-500', 'text-green-800');
+                    el.classList.remove('bg-white', 'border-gray-300');
+                } else if (index === selectedIndex && !isCorrect) {
+                    el.classList.add('bg-red-50', 'border-red-500', 'text-red-800');
+                    el.classList.remove('bg-white', 'border-gray-300');
+                } else {
+                    el.classList.add('opacity-50');
+                }
+            });
+
+            // Feedback lógico
+            if (isCorrect) {
+                score++;
+                currentScoreElement.innerText = score;
+                feedbackIcon.innerHTML = iconCheck;
+                feedbackTitle.innerText = "Correto!";
+                feedbackTitle.className = "text-xl font-bold text-green-600";
+                feedbackContainer.className = "bg-green-50 border-l-4 border-green-500 rounded-xl shadow-md p-6 md:p-8 fade-in mb-8 block";
+            } else {
+                feedbackIcon.innerHTML = iconCross;
+                feedbackTitle.innerText = "Incorreto!";
+                feedbackTitle.className = "text-xl font-bold text-red-600";
+                feedbackContainer.className = "bg-red-50 border-l-4 border-red-500 rounded-xl shadow-md p-6 md:p-8 fade-in mb-8 block";
+            }
+
+            feedbackExplanation.innerHTML = q.explanation;
+            
+            if (currentIndex === questions.length - 1) {
+                btnNext.innerText = "Finalizar Simulado";
+                btnNext.classList.remove('bg-gray-800', 'hover:bg-gray-900');
+                btnNext.classList.add('bg-green-600', 'hover:bg-green-700');
+            }
+        }
+
+        function nextQuestion() {
+            if (currentIndex < questions.length - 1) {
+                currentIndex++;
+                renderQuestion();
+                window.scrollTo(0, 0);
+            } else {
+                showResults();
+            }
+        }
+
+        function showResults() {
+            quizScreen.classList.add('hidden');
+            resultScreen.classList.remove('hidden');
+            scoreDisplay.classList.add('hidden');
+            
+            const pct = Math.round((score / questions.length) * 100);
+            document.getElementById('final-score').innerText = `${score}/${questions.length}`;
+            document.getElementById('final-percentage').innerText = `${pct}% de Acerto`;
+            
+            const messageEl = document.getElementById('performance-message');
+            if (pct >= 85) {
+                messageEl.innerText = "Excelente desempenho! Você domina profundamente os detalhes de pneumologia para residência. Está pronto!";
+                messageEl.className = "text-lg font-medium text-green-600 mb-8 max-w-md mx-auto";
+            } else if (pct >= 60) {
+                messageEl.innerText = "Bom trabalho! Você possui uma base forte, mas revise as questões que errou, especialmente os mecanismos fisiopatológicos.";
+                messageEl.className = "text-lg font-medium text-blue-600 mb-8 max-w-md mx-auto";
+            } else {
+                messageEl.innerText = "Ainda é preciso aprofundar os conceitos. Use o gabarito comentado para revisar os tópicos fundamentais da diretriz.";
+                messageEl.className = "text-lg font-medium text-red-500 mb-8 max-w-md mx-auto";
+            }
+        }
+
+        function restartQuiz() {
+            currentIndex = 0;
+            score = 0;
+            currentScoreElement.innerText = "0";
+            
+            btnNext.innerText = "Próxima Questão";
+            btnNext.classList.add('bg-gray-800', 'hover:bg-gray-900');
+            btnNext.classList.remove('bg-green-600', 'hover:bg-green-700');
+            
+            resultScreen.classList.add('hidden');
+            startScreen.classList.remove('hidden');
+            window.scrollTo(0, 0);
+        }
+    </script>
+</body>
+</html>
